@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { soundManager } from '@/game/SoundManager'
 import type { 
   GameStatus, 
   Difficulty, 
@@ -165,6 +166,7 @@ export const useGameStore = defineStore('game', () => {
       stats.value.score += mole.points
       resetCombo()
       
+      soundManager.play('bomb')
       addHitEffect(x, y, mole.points, 'miss')
     } else {
       updateCombo()
@@ -177,6 +179,15 @@ export const useGameStore = defineStore('game', () => {
       }
       
       const effectType = combo.value.count >= 3 ? 'combo' : 'hit'
+      
+      if (mole.type === 'special' || mole.type === 'gold' || mole.type === 'bonus') {
+        soundManager.play('bonus')
+      } else if (combo.value.count >= 3) {
+        soundManager.play('combo')
+      } else {
+        soundManager.play('hit')
+      }
+      
       addHitEffect(x, y, finalPoints, effectType)
     }
     
@@ -249,6 +260,8 @@ export const useGameStore = defineStore('game', () => {
     
     gameStatus.value = 'playing'
     
+    soundManager.play('gameStart')
+    
     gameTimeRef.value = window.setInterval(() => {
       stats.value.timeLeft--
       
@@ -283,6 +296,8 @@ export const useGameStore = defineStore('game', () => {
     moleTimersRef.value.clear()
     
     moles.value = []
+    
+    soundManager.play('gameOver')
     
     if (stats.value.score > highScore.value) {
       localStorage.setItem('whackAMole_highScore', stats.value.score.toString())

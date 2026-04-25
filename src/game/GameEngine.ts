@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Text, TextStyle, Texture, Sprite } from 'pixi.js'
+import { Application, Container, Graphics, Text, TextStyle } from 'pixi.js'
 import type { Mole, MoleType, HitEffect } from '@/types/game'
 import { Hole } from './Hole'
 import { MoleSprite } from './MoleSprite'
@@ -56,13 +56,16 @@ export class GameEngine {
   private createBackground(): Graphics {
     const graphics = new Graphics()
     
-    const gradientTexture = this.createGradientTexture()
-    const bgSprite = new Sprite(gradientTexture)
-    bgSprite.width = this.app.screen.width
-    bgSprite.height = this.app.screen.height
-    
     graphics.beginFill(0x4a7c3d)
     graphics.drawRect(0, 0, this.app.screen.width, this.app.screen.height)
+    graphics.endFill()
+
+    graphics.beginFill(0x3d6833)
+    for (let y = 0; y < this.app.screen.height; y += 4) {
+      const alpha = y / this.app.screen.height
+      graphics.beginFill(0x3d6833, 0.1 + alpha * 0.3)
+      graphics.drawRect(0, y, this.app.screen.width, 3)
+    }
     graphics.endFill()
 
     for (let i = 0; i < 50; i++) {
@@ -74,14 +77,6 @@ export class GameEngine {
     }
 
     return graphics
-  }
-
-  private createGradientTexture(): Texture {
-    const graphics = new Graphics()
-    graphics.beginLinearGradientFill([0x5a8c4d, 0x3d6833], [0, 1], 0, 0, 0, this.app.screen.height)
-    graphics.drawRect(0, 0, this.app.screen.width, this.app.screen.height)
-    graphics.endFill()
-    return graphics.generateTexture()
   }
 
   private createStatusText(text: string, position: { x: number; y: number; anchor?: number }): Text {
