@@ -36,12 +36,18 @@ const DIFFICULTY_CONFIGS: Record<Difficulty, GameConfig> = {
   }
 }
 
-const MOLE_TYPES_CONFIG: Record<MoleType, { weight: number; points: number }> = {
+interface MoleTypeConfig {
+  weight: number
+  points: number
+  timeBonus?: number
+}
+
+const MOLE_TYPES_CONFIG: Record<MoleType, MoleTypeConfig> = {
   normal: { weight: 60, points: 10 },
-  gold: { weight: 15, points: 30 },
-  bonus: { weight: 10, points: 50 },
+  gold: { weight: 15, points: 30, timeBonus: 3 },
+  bonus: { weight: 10, points: 50, timeBonus: 5 },
   bomb: { weight: 10, points: -20 },
-  special: { weight: 5, points: 100 }
+  special: { weight: 5, points: 100, timeBonus: 10 }
 }
 
 export const useGameStore = defineStore('game', () => {
@@ -176,6 +182,11 @@ export const useGameStore = defineStore('game', () => {
       
       if (combo.value.count > stats.value.maxCombo) {
         stats.value.maxCombo = combo.value.count
+      }
+      
+      const moleConfig = MOLE_TYPES_CONFIG[mole.type]
+      if (moleConfig.timeBonus && moleConfig.timeBonus > 0) {
+        stats.value.timeLeft += moleConfig.timeBonus
       }
       
       const effectType = combo.value.count >= 3 ? 'combo' : 'hit'

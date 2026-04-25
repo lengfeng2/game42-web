@@ -7,7 +7,7 @@ export class HitEffectSprite {
   private container: Container
   private effect: HitEffect
   private text: Text
-  private graphics: Graphics
+  private particlesContainer: Container
   private animationFrame: number | null = null
 
   constructor(effect: HitEffect) {
@@ -16,10 +16,10 @@ export class HitEffectSprite {
     this.container.x = effect.x
     this.container.y = effect.y
     
-    this.graphics = new Graphics()
+    this.particlesContainer = new Container()
     this.text = this.createText()
     
-    this.container.addChild(this.graphics)
+    this.container.addChild(this.particlesContainer)
     this.container.addChild(this.text)
   }
 
@@ -104,12 +104,15 @@ export class HitEffectSprite {
       particle.x = startX
       particle.y = startY
       
-      this.graphics.addChild(particle)
+      this.particlesContainer.addChild(particle)
       
       let progress = 0
       const animateParticle = () => {
         progress += 0.05
-        if (progress >= 1) return
+        if (progress >= 1) {
+          particle.destroy()
+          return
+        }
         
         const dist = 20 + progress * 40
         particle.x = Math.cos(angle) * dist
@@ -129,7 +132,7 @@ export class HitEffectSprite {
     boom.beginFill(0xFF0000, 0.5)
     boom.drawCircle(0, 0, 30)
     boom.endFill()
-    this.graphics.addChild(boom)
+    this.particlesContainer.addChild(boom)
     
     let progress = 0
     const animate = () => {
@@ -155,7 +158,7 @@ export class HitEffectSprite {
     if (this.animationFrame) {
       cancelAnimationFrame(this.animationFrame)
     }
-    this.graphics.destroy()
+    this.particlesContainer.destroy()
     this.text.destroy()
     this.container.destroy()
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, watch, computed, nextTick, watchEffect } from 'vue'
 import { useGameStore } from '@/stores/game'
 import { GameEngine } from '@/game/GameEngine'
 import type { Mole, HitEffect } from '@/types/game'
@@ -8,6 +8,7 @@ const gameStore = useGameStore()
 
 const gameContainer = ref<HTMLDivElement | null>(null)
 const gameEngine = ref<GameEngine | null>(null)
+const displayedMoleIds = ref<Set<string>>(new Set())
 const isPaused = computed(() => gameStore.gameStatus === 'paused')
 
 const score = computed(() => gameStore.stats.score)
@@ -20,6 +21,30 @@ const bombsHit = computed(() => gameStore.stats.bombsHit)
 
 const handleMoleHit = (moleId: string, x: number, y: number) => {
   gameStore.hitMole(moleId, x, y)
+}
+
+const syncMoles = () => {
+  if (!gameEngine.value) return
+  
+  const currentMoles = gameStore.moles
+  const currentMoleIds = new Set(currentMoles.map(m => m.id))
+  
+  const addedMoles = currentMoles.filter(m => !displayedMoleIds.value.has(m.id) && m.isVisible)
+  const removedIds = Array.from(displayedMoleIds.value).filter(id => !currentMoleIds.has(id))
+  
+  addedMoles.forEach(mole => {
+    if (gameEngine.value) {
+      gameEngine.value.showMole(mole)
+      displayedMoleIds.value.add(mole.id)
+    }
+  })
+  
+  removedIds.forEach(id => {
+    if (gameEngine.value) {
+      gameEngine.value.hideMole(id)
+      displayedMoleIds.value.delete(id)
+    }
+  })
 }
 
 watch(score, (newScore) => {
@@ -40,27 +65,20 @@ watch([comboCount, comboMultiplier], ([count, multiplier]) => {
   }
 })
 
-watch(() => gameStore.moles, (newMoles, oldMoles) => {
-  if (!gameEngine.value) return
+watch(() => gameStore.moles.length, () => {
+  syncMoles()
+})
 
-  const newMoleIds = newMoles.map(m => m.id)
-  const oldMoleIds = oldMoles ? oldMoles.map(m => m.id) : []
+watch(() => gameStore.moles, () => {
+  syncMoles()
+}, { deep: true, immediate: false })
 
-  const addedMoles = newMoles.filter(m => !oldMoleIds.includes(m.id))
-  const removedMoles = oldMoles ? oldMoles.filter(m => !newMoleIds.includes(m.id)) : []
-
-  addedMoles.forEach(mole => {
-    if (gameEngine.value && mole.isVisible) {
-      gameEngine.value.showMole(mole)
-    }
-  })
-
-  removedMoles.forEach(mole => {
-    if (gameEngine.value) {
-      gameEngine.value.hideMole(mole.id)
-    }
-  })
-}, { deep: true })
+watch(() => gameStore.gameStatus, (status, oldStatus) => {
+  if (status === 'playing' && oldStatus !== 'playing') {
+    displayedMoleIds.value.clear()
+    syncMoles()
+  }
+})
 
 watch(() => gameStore.hitEffects, (effects) => {
   if (!gameEngine.value || effects.length === 0) return

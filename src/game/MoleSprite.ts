@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, TextStyle, DisplayObject } from 'pixi.js'
+import { Container, Graphics, Text, TextStyle } from 'pixi.js'
 import type { Mole, MoleType } from '@/types/game'
 
 interface MoleConfig {
@@ -24,6 +24,7 @@ export class MoleSprite {
   private mole: Mole
   private graphics: Graphics
   private text: Text
+  private decorationTexts: Text[] = []
   private isVisible: boolean = false
   private onHit?: OnHit
   private animationFrame: number | null = null
@@ -40,17 +41,16 @@ export class MoleSprite {
     this.targetY = y - 60
     this.container.y = this.startY
 
+    this.container.addChild(this.graphics)
     this.text = this.createPointsText()
     this.createMoleShape()
     
-    this.container.addChild(this.graphics)
     this.container.addChild(this.text)
 
     this.setupInteraction()
   }
 
   private createPointsText(): Text {
-    const config = MOLE_CONFIGS[this.mole.type]
     const style = new TextStyle({
       fontFamily: 'Arial',
       fontSize: 16,
@@ -67,12 +67,23 @@ export class MoleSprite {
     return text
   }
 
+  private addDecorationText(emoji: string, yOffset: number, fontSize: number = 24): void {
+    const style = new TextStyle({ fontSize })
+    const text = new Text(emoji, style)
+    text.anchor.set(0.5)
+    text.y = yOffset
+    this.decorationTexts.push(text)
+    this.container.addChild(text)
+  }
+
   private createMoleShape(): void {
     const config = MOLE_CONFIGS[this.mole.type]
     const bodyRadius = 50
     const headRadius = 40
 
     this.graphics.clear()
+    this.decorationTexts.forEach(t => t.destroy())
+    this.decorationTexts = []
 
     this.graphics.beginFill(config.color)
     this.graphics.drawCircle(0, 0, bodyRadius)
@@ -119,36 +130,24 @@ export class MoleSprite {
       this.graphics.drawCircle(0, -95, 4)
       this.graphics.endFill()
 
-      const sparkText = new Text('💣', new TextStyle({ fontSize: 24 }))
-      sparkText.anchor.set(0.5)
-      sparkText.y = -50
-      this.graphics.addChild(sparkText)
+      this.addDecorationText('💣', -50, 28)
     }
 
     if (this.mole.type === 'gold') {
-      const crown = new Text('👑', new TextStyle({ fontSize: 28 }))
-      crown.anchor.set(0.5)
-      crown.y = -85
-      this.graphics.addChild(crown)
+      this.addDecorationText('👑', -85, 32)
     }
 
     if (this.mole.type === 'bonus') {
-      const star = new Text('⭐', new TextStyle({ fontSize: 24 }))
-      star.anchor.set(0.5)
-      star.y = -85
-      this.graphics.addChild(star)
+      this.addDecorationText('⭐', -85, 28)
     }
 
     if (this.mole.type === 'special') {
-      const rainbow = new Text('🌈', new TextStyle({ fontSize: 24 }))
-      rainbow.anchor.set(0.5)
-      rainbow.y = -85
-      this.graphics.addChild(rainbow)
+      this.addDecorationText('🌈', -85, 28)
     }
   }
 
   private setupInteraction(): void {
-    this.graphics.interactive = true
+    this.graphics.eventMode = 'static'
     this.graphics.cursor = 'pointer'
 
     this.graphics.on('pointerdown', () => {
@@ -237,6 +236,8 @@ export class MoleSprite {
     if (this.animationFrame) {
       cancelAnimationFrame(this.animationFrame)
     }
+    this.decorationTexts.forEach(t => t.destroy())
+    this.decorationTexts = []
     this.graphics.destroy()
     this.text.destroy()
     this.container.destroy()
